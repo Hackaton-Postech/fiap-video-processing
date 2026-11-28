@@ -9,9 +9,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COBERTURA_MINIMA: "80"
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -25,5 +33,148 @@ jobs:
       - name: Build
         run: dotnet build FiapVideo.sln --no-restore --configuration Release
 
-      - name: Test
-        run: dotnet test FiapVideo.sln --no-build --configuration Release --logger "trx;LogFileName=resultado.trx"
+      - name: Testes com cobertura
+        run: >
+          dotnet test FiapVideo.sln --no-build --configuration Release
+          --settings coverlet.runsettings
+          --collect:"XPlat Code Coverage"
+          --results-directory coverage-raw
+
+      - name: Relatorio de cobertura
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator -reports:"coverage-raw/**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"TextSummary;Html"
+          {
+            echo '## Cobertura de testes'
+            grep -E 'Line coverage|Branch coverage|Method coverage' coverage-report/Summary.txt | sed 's/^ */- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Exigir cobertura minima
+        run: |
+          LINHAS=$(grep -oE 'Line coverage: [0-9.,]+' coverage-report/Summary.txt | grep -oE '[0-9.,]+$' | tr ',' '.')
+          echo "Cobertura de linhas: ${LINHAS}% (minimo ${COBERTURA_MINIMA}%)"
+          awk -v v="$LINHAS" -v m="$COBERTURA_MINIMA" 'BEGIN { exit ((v + 0 >= m + 0) ? 0 : 1) }'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio-de-cobertura
+          path: coverage-report
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { servico: auth, pasta: Auth }
+          - { servico: videos, pasta: Videos }
+          - { servico: worker, pasta: Worker }
+          - { servico: notification, pasta: Notification }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build da imagem (${{ matrix.servico }})
+        run: docker build -f src/${{ matrix.pasta }}/Dockerfile -t fiap-video-${{ matrix.servico }}:ci .
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar o .env
+        run: cp .env.example .env
+
+      - name: Subir o sistema com o Docker Compose
+        run: docker compose up -d --build --wait
+
+      - name: Aguardar as APIs
+        run: |
+          for porta in 5001 5002; do
+            for _ in $(seq 1 60); do
+              curl -sf "http://localhost:$porta/health/ready" > /dev/null && break
+              sleep 2
+            done
+            curl -sf "http://localhost:$porta/health/ready" > /dev/null || { echo "API na porta $porta nao ficou pronta"; exit 1; }
+          done
+
+      - name: Teste de ponta a ponta - Auth e Video API
+        run: bash scripts/smoke-videos.sh
+
+      - name: Teste de ponta a ponta - Worker
+        run: bash scripts/smoke-worker.sh
+
+      - name: Teste de ponta a ponta - Status e download
+        run: bash scripts/smoke-status.sh
+
+      - name: Teste de ponta a ponta - Notification
+        run: bash scripts/smoke-notification.sh
+
+      - name: Logs dos servicos (em caso de falha)
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Derrubar o sistema
+        if: always()
+        run: docker compose down -v
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { servico: auth, pasta: Auth }
+          - { servico: videos, pasta: Videos }
+          - { servico: worker, pasta: Worker }
+          - { servico: notification, pasta: Notification }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build da imagem (${{ matrix.servico }})
+        run: docker build -f src/${{ matrix.pasta }}/Dockerfile -t fiap-video-${{ matrix.servico }}:ci .
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar o .env
+        run: cp .env.example .env
+
+      - name: Subir o sistema com o Docker Compose
+        run: docker compose up -d --build --wait
+
+      - name: Aguardar as APIs
+        run: |
+          for porta in 5001 5002; do
+            for _ in $(seq 1 60); do
+              curl -sf "http://localhost:$porta/health/ready" > /dev/null && break
+              sleep 2
+            done
+            curl -sf "http://localhost:$porta/health/ready" > /dev/null || { echo "API na porta $porta nao ficou pronta"; exit 1; }
+          done
+
+      - name: Teste de ponta a ponta - Auth e Video API
+        run: bash scripts/smoke-videos.sh
+
+      - name: Teste de ponta a ponta - Worker
+        run: bash scripts/smoke-worker.sh
+
+      - name: Teste de ponta a ponta - Status e download
+        run: bash scripts/smoke-status.sh
+
+      - name: Teste de ponta a ponta - Notification
+        run: bash scripts/smoke-notification.sh
+
+      - name: Logs dos servicos (em caso de falha)
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Derrubar o sistema
+        if: always()
+        run: docker compose down -v
