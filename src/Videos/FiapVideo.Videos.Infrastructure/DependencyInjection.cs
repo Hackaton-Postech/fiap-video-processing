@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Amazon.Runtime;
 using Amazon.S3;
 using FiapVideo.Videos.Application;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FiapVideo.Videos.Infrastructure;
 
+[ExcludeFromCodeCoverage(Justification = "Raiz de composicao: apenas registra servicos")]
 public static class DependencyInjection
 {
     public static IServiceCollection AddVideosInfrastructure(

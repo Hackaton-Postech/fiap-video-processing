@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using FiapVideo.Videos.Domain;
 
 namespace FiapVideo.Videos.Application;
 
+[ExcludeFromCodeCoverage]
 public record EnviarVideoCommand(
     Guid UsuarioId,
     string Email,
@@ -11,6 +13,7 @@ public record EnviarVideoCommand(
     long Tamanho,
     Stream Conteudo);
 
+[ExcludeFromCodeCoverage]
 public record VideoResponse(
     Guid Id,
     string NomeOriginal,
@@ -20,6 +23,7 @@ public record VideoResponse(
     DateTime AtualizadoEm,
     bool ZipDisponivel);
 
+[ExcludeFromCodeCoverage]
 public record DownloadZip(Stream Conteudo, string NomeArquivo);
 
 public static class VideoMapping

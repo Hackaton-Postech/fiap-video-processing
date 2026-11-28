@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 namespace FiapVideo.Notification;
 
+[ExcludeFromCodeCoverage]
 public record MensagemEmail(string Para, string NomePara, string Assunto, string Corpo);
 
 public static class NotificacaoFalha

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -8,6 +9,7 @@ public interface IFrameExtractor
     Task<int> ExtrairAsync(string videoPath, string pastaSaida, CancellationToken ct);
 }
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o ffmpeg, coberta pelo teste de ponta a ponta (scripts/smoke-worker.sh)")]
 public class FfmpegFrameExtractor(ProcessingOptions options, ILogger<FfmpegFrameExtractor> logger) : IFrameExtractor
 {
     public async Task<int> ExtrairAsync(string videoPath, string pastaSaida, CancellationToken ct)

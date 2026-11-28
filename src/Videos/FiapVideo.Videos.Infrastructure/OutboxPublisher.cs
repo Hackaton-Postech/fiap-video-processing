@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using RabbitMQ.Client;
 
 namespace FiapVideo.Videos.Infrastructure;
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public class OutboxPublisher(
     IServiceScopeFactory scopeFactory,
     RabbitMqOptions options,

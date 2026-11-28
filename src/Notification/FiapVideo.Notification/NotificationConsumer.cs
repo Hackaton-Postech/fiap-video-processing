@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -7,6 +8,7 @@ using RabbitMQ.Client.Events;
 
 namespace FiapVideo.Notification;
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public class NotificationConsumer(
     INotificador notificador,
     RabbitMqOptions rabbit,

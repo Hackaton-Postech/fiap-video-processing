@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using RabbitMQ.Client;
 
 namespace FiapVideo.Videos.Infrastructure;
 
 // Esta topologia é declarada igual nos outros serviços (Worker e Notification). Mudanças precisam ser feitas em todos.
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public static class RabbitTopology
 {
     public const string FilaProcessar = "video.processar";
