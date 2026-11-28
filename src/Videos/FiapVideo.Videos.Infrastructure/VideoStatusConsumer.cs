@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using FiapVideo.Videos.Application;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +9,7 @@ using RabbitMQ.Client.Events;
 
 namespace FiapVideo.Videos.Infrastructure;
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-status.sh); a decisao esta no StatusEventHandler")]
 public class VideoStatusConsumer(
     IServiceScopeFactory scopeFactory,
     RabbitMqOptions options,
@@ -102,7 +104,7 @@ public class VideoStatusConsumer(
             await AplicarAsync(chave, corpo, ct);
             await canal.BasicAckAsync(tag, false, ct);
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is JsonException or EventoInvalidoException)
         {
             logger.LogError(ex, "Evento {Chave} ilegível enviado para a DLQ.", chave);
             await canal.BasicNackAsync(tag, false, false, ct);
@@ -122,42 +124,13 @@ public class VideoStatusConsumer(
     private async Task AplicarAsync(string chave, byte[] corpo, CancellationToken ct)
     {
         using var escopo = scopeFactory.CreateScope();
-        var repositorio = escopo.ServiceProvider.GetRequiredService<IVideoRepository>();
+        var tratador = escopo.ServiceProvider.GetRequiredService<StatusEventHandler>();
 
-        switch (chave)
-        {
-            case RoutingKeys.VideoProcessando:
-            {
-                var e = Ler<VideoProcessando>(corpo);
-                var mudou = await repositorio.MarcarProcessandoAsync(e.VideoId, ct);
-                logger.LogInformation("Vídeo {VideoId} em processamento (alterado: {Mudou}).", e.VideoId, mudou);
-                break;
-            }
-            case RoutingKeys.VideoProcessado:
-            {
-                var e = Ler<VideoProcessado>(corpo);
-                var mudou = await repositorio.MarcarConcluidoAsync(e.VideoId, e.ChaveZip, ct);
-                logger.LogInformation("Vídeo {VideoId} concluído (alterado: {Mudou}).", e.VideoId, mudou);
-                break;
-            }
-            case RoutingKeys.VideoFalhou:
-            {
-                var e = Ler<VideoFalhou>(corpo);
-                var mudou = await repositorio.MarcarFalhaAsync(e.VideoId, e.Mensagem, ct);
-                logger.LogInformation("Vídeo {VideoId} com erro (alterado: {Mudou}).", e.VideoId, mudou);
-                break;
-            }
-            default:
-                logger.LogWarning("Evento com routing key desconhecida: {Chave}.", chave);
-                break;
-        }
-    }
-
-    private static T Ler<T>(byte[] corpo)
-    {
-        var evento = JsonSerializer.Deserialize<T>(corpo, OutboxJson.Options)
-                     ?? throw new JsonException("Corpo vazio.");
-        return evento;
+        var resultado = await tratador.AplicarAsync(chave, corpo, ct);
+        if (resultado == ResultadoStatus.EventoDesconhecido)
+            logger.LogWarning("Evento com routing key desconhecida: {Chave}.", chave);
+        else
+            logger.LogInformation("Evento {Chave} tratado (resultado: {Resultado}).", chave, resultado);
     }
 
     private void Descartar()

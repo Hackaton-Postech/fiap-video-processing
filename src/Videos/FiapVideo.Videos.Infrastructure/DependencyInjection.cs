@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddHostedService<OutboxPublisher>();
         services.AddHostedService<VideoStatusConsumer>();
         services.AddScoped<VideoService>();
+        services.AddScoped<StatusEventHandler>();
         return services;
     }
 }
