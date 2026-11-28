@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using FiapVideo.Auth.Domain;
 
 namespace FiapVideo.Auth.Application;
@@ -14,6 +15,7 @@ public interface IPasswordHasher
     bool Verificar(string senha, string hash);
 }
 
+[ExcludeFromCodeCoverage]
 public record TokenGerado(string Token, DateTime ExpiraEmUtc);
 
 public interface ITokenGenerator

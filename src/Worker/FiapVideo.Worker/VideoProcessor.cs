@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 
 namespace FiapVideo.Worker;
 
+[ExcludeFromCodeCoverage]
 public record ResultadoProcessamento(string ChaveZip, int TotalFrames);
 
 public class VideoProcessor(IVideoStorage storage, IFrameExtractor extrator)

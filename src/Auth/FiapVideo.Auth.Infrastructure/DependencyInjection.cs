@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using FiapVideo.Auth.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FiapVideo.Auth.Infrastructure;
 
+[ExcludeFromCodeCoverage(Justification = "Raiz de composicao: apenas registra servicos")]
 public static class DependencyInjection
 {
     public static IServiceCollection AddAuthInfrastructure(

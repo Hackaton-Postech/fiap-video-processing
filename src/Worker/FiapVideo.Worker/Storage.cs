@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -10,6 +11,7 @@ public interface IVideoStorage
     Task EnviarArquivoAsync(string chave, string arquivo, string contentType, CancellationToken ct);
 }
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o S3 (SeaweedFS), coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public class S3VideoStorage(IAmazonS3 s3, StorageOptions options) : IVideoStorage
 {
     public async Task BaixarParaArquivoAsync(string chave, string destino, CancellationToken ct)

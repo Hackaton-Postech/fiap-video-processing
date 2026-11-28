@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using Amazon.S3;
 using Amazon.S3.Model;
 using FiapVideo.Videos.Application;
 
 namespace FiapVideo.Videos.Infrastructure;
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o S3 (SeaweedFS), coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public class S3VideoStorage(IAmazonS3 s3, StorageOptions options) : IVideoStorage
 {
     public async Task EnviarAsync(string chave, Stream conteudo, string contentType, CancellationToken ct)

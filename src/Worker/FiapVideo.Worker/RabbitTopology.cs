@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using RabbitMQ.Client;
 
 namespace FiapVideo.Worker;
 
 // Esta topologia é declarada igual na Video API. Qualquer mudança precisa ser feita nos dois lugares.
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public static class RabbitTopology
 {
     public const string FilaProcessar = "video.processar";

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -9,6 +10,7 @@ public interface INotificador
     Task EnviarAsync(MensagemEmail mensagem, CancellationToken ct);
 }
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o SMTP, coberta pelo teste de ponta a ponta (scripts/smoke-notification.sh)")]
 public class SmtpNotificador(SmtpOptions options) : INotificador
 {
     public async Task EnviarAsync(MensagemEmail mensagem, CancellationToken ct)

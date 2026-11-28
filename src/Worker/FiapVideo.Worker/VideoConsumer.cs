@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
@@ -7,6 +8,7 @@ using RabbitMQ.Client.Events;
 
 namespace FiapVideo.Worker;
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public class VideoConsumer(
     VideoProcessor processador,
     RabbitMqOptions rabbit,

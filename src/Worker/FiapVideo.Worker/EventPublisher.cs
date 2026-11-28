@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using RabbitMQ.Client;
 
 namespace FiapVideo.Worker;
 
+[ExcludeFromCodeCoverage(Justification = "Integracao com o RabbitMQ, coberta pelos testes de ponta a ponta (scripts/smoke-*.sh)")]
 public class EventPublisher(IChannel canal, string exchange)
 {
     private readonly SemaphoreSlim _trava = new(1, 1);
