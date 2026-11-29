@@ -1,0 +1,57 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { servico: auth, pasta: Auth }
+          - { servico: videos, pasta: Videos }
+          - { servico: worker, pasta: Worker }
+          - { servico: notification, pasta: Notification }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Entrar no GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USUARIO: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$USUARIO" --password-stdin
+
+      - name: Construir a imagem (${{ matrix.servico }})
+        env:
+          SERVICO: ${{ matrix.servico }}
+          PASTA: ${{ matrix.pasta }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          IMAGEM="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fiap-video-${SERVICO}"
+          docker build -f "src/${PASTA}/Dockerfile" \
+            --label "org.opencontainers.image.source=https://github.com/${REPO}" \
+            --label "org.opencontainers.image.revision=${SHA}" \
+            -t "${IMAGEM}:latest" -t "${IMAGEM}:${SHA}" .
+          echo "IMAGEM=${IMAGEM}" >> "$GITHUB_ENV"
+
+      - name: Publicar a imagem
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          docker push "${IMAGEM}:latest"
+          docker push "${IMAGEM}:${SHA}"
+          echo "Imagem publicada: ${IMAGEM}:${SHA}" >> "$GITHUB_STEP_SUMMARY"
