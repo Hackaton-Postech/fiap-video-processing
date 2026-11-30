@@ -1,0 +1,145 @@
+name: fiap-video
+
+# Executa o sistema com as imagens publicadas no GHCR (nada e construido localmente).
+# Uso:  cp .env.example .env && docker compose -f docker-compose.ghcr.yml up -d --wait
+# Para fixar uma versao: IMAGE_TAG=<hash do commit> docker compose -f docker-compose.ghcr.yml up -d --wait
+# Atencao: manter igual ao docker-compose.yml (infraestrutura e variaveis de ambiente).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${AUTH_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  auth-api:
+    image: ghcr.io/hackaton-postech/fiap-video-auth:${IMAGE_TAG:-latest}
+    environment:
+      ConnectionStrings__Auth: "Host=postgres;Port=5432;Database=${AUTH_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET}
+      Database__MigrateOnStartup: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5001:8080"
+
+  postgres-videos:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${VIDEOS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - videos-db-data:/var/lib/postgresql/data
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && rabbitmq-diagnostics -q check_port_listener 15672"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: mini -dir=/data
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+      S3_BUCKET: ${STORAGE_BUCKET}
+    volumes:
+      - storage-data:/data
+    ports:
+      - "8333:8333"
+      - "23646:23646"
+
+  videos-api:
+    image: ghcr.io/hackaton-postech/fiap-video-videos:${IMAGE_TAG:-latest}
+    environment:
+      ConnectionStrings__Videos: "Host=postgres-videos;Port=5432;Database=${VIDEOS_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET}
+      Storage__ServiceUrl: http://storage:8333
+      Storage__AccessKey: ${STORAGE_ACCESS_KEY}
+      Storage__SecretKey: ${STORAGE_SECRET_KEY}
+      Storage__Bucket: ${STORAGE_BUCKET}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      Database__MigrateOnStartup: "true"
+    depends_on:
+      postgres-videos:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      storage:
+        condition: service_started
+    ports:
+      - "5002:8080"
+
+  worker:
+    image: ghcr.io/hackaton-postech/fiap-video-worker:${IMAGE_TAG:-latest}
+    environment:
+      Storage__ServiceUrl: http://storage:8333
+      Storage__AccessKey: ${STORAGE_ACCESS_KEY}
+      Storage__SecretKey: ${STORAGE_SECRET_KEY}
+      Storage__Bucket: ${STORAGE_BUCKET}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      Processing__Concurrency: "2"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      storage:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
+  notification:
+    image: ghcr.io/hackaton-postech/fiap-video-notification:${IMAGE_TAG:-latest}
+    environment:
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  auth-db-data:
+  videos-db-data:
+  rabbitmq-data:
+  storage-data:
