@@ -91,7 +91,10 @@ services:
       RabbitMq__User: ${RABBITMQ_USER}
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
       Database__MigrateOnStartup: "true"
+      Redis__ConnectionString: "redis:6379,abortConnect=false,connectTimeout=1000,asyncTimeout=1000,syncTimeout=1000"
     depends_on:
+      redis:
+        condition: service_healthy
       postgres-videos:
         condition: service_healthy
       rabbitmq:
@@ -140,6 +143,14 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   auth-db-data:
