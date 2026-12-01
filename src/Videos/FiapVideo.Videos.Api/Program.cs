@@ -25,6 +25,7 @@ var storage = builder.Configuration.GetSection("Storage").Get<StorageOptions>() 
 var rabbit = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqOptions>() ?? new RabbitMqOptions();
 
 builder.Services.AddVideosInfrastructure(connectionString, storage, rabbit);
+builder.Services.AddVideoListCache(builder.Configuration["Redis:ConnectionString"]);
 
 const long limiteCorpo = VideoService.TamanhoMaximoBytes + 1024 * 1024;
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = limiteCorpo);

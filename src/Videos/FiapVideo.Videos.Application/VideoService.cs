@@ -2,7 +2,7 @@ using FiapVideo.Videos.Domain;
 
 namespace FiapVideo.Videos.Application;
 
-public class VideoService(IVideoRepository repositorio, IVideoStorage storage)
+public class VideoService(IVideoRepository repositorio, IVideoStorage storage, IVideoListCache cache)
 {
     public const long TamanhoMaximoBytes = 200L * 1024 * 1024;
 
@@ -35,14 +35,20 @@ public class VideoService(IVideoRepository repositorio, IVideoStorage storage)
 
         var evento = new VideoEnviado(id, cmd.UsuarioId, cmd.Email, cmd.NomeUsuario, chave, nome, video.CriadoEm);
         await repositorio.AdicionarComEventoAsync(video, evento, ct);
+        await cache.InvalidarAsync(cmd.UsuarioId, ct);
 
         return video.ParaResponse();
     }
 
     public async Task<IReadOnlyList<VideoResponse>> ListarAsync(Guid usuarioId, CancellationToken ct = default)
     {
+        var emCache = await cache.ObterAsync(usuarioId, ct);
+        if (emCache is not null) return emCache;
+
         var videos = await repositorio.ListarPorUsuarioAsync(usuarioId, ct);
-        return videos.Select(v => v.ParaResponse()).ToList();
+        var lista = videos.Select(v => v.ParaResponse()).ToList();
+        await cache.GravarAsync(usuarioId, lista, ct);
+        return lista;
     }
 
     public async Task<VideoResponse> ObterAsync(Guid usuarioId, Guid videoId, CancellationToken ct = default)

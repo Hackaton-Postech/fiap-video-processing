@@ -20,3 +20,11 @@ public interface IVideoStorage
     Task EnviarAsync(string chave, Stream conteudo, string contentType, CancellationToken ct);
     Task<Stream> BaixarAsync(string chave, CancellationToken ct);
 }
+
+// Cache da listagem de videos por usuario (Redis). Falhas do cache nunca podem derrubar a API.
+public interface IVideoListCache
+{
+    Task<IReadOnlyList<VideoResponse>?> ObterAsync(Guid usuarioId, CancellationToken ct);
+    Task GravarAsync(Guid usuarioId, IReadOnlyList<VideoResponse> lista, CancellationToken ct);
+    Task InvalidarAsync(Guid usuarioId, CancellationToken ct);
+}

@@ -8,11 +8,12 @@ namespace FiapVideo.Videos.UnitTests;
 public class StatusEventHandlerTests
 {
     private readonly IVideoRepository _repo = Substitute.For<IVideoRepository>();
+    private readonly FakeVideoListCache _cache = new();
     private readonly StatusEventHandler _sut;
 
     public StatusEventHandlerTests()
     {
-        _sut = new StatusEventHandler(_repo);
+        _sut = new StatusEventHandler(_repo, _cache);
     }
 
     private static byte[] Corpo(string json) => Encoding.UTF8.GetBytes(json);

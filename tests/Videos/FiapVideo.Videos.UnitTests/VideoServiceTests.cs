@@ -8,11 +8,12 @@ public class VideoServiceTests
 {
     private readonly IVideoRepository _repo = Substitute.For<IVideoRepository>();
     private readonly IVideoStorage _storage = Substitute.For<IVideoStorage>();
+    private readonly FakeVideoListCache _cache = new();
     private readonly VideoService _sut;
 
     public VideoServiceTests()
     {
-        _sut = new VideoService(_repo, _storage);
+        _sut = new VideoService(_repo, _storage, _cache);
     }
 
     private static EnviarVideoCommand Comando(string nome = "video.mp4", long tamanho = 3, Guid? usuarioId = null) =>
