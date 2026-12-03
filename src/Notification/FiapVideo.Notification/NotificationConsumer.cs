@@ -121,6 +121,7 @@ public class NotificationConsumer(
         try
         {
             await notificador.EnviarAsync(NotificacaoFalha.Montar(evento), ct);
+            Metricas.Emails.WithLabels("enviado").Inc();
             await canal.BasicAckAsync(tag, false, ct);
             logger.LogInformation("Notificação de falha enviada para o vídeo {VideoId}.", evento.VideoId);
         }
@@ -131,6 +132,7 @@ public class NotificationConsumer(
         catch (Exception ex)
         {
             logger.LogError(ex, "Falha ao enviar o e-mail do vídeo {VideoId}. Será reenfileirado.", evento.VideoId);
+            Metricas.Emails.WithLabels("falhou").Inc();
             await Task.Delay(TimeSpan.FromSeconds(5), ct);
             await canal.BasicNackAsync(tag, false, true, ct);
         }

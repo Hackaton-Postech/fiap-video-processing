@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: FIAP X
+    orgId: 1
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

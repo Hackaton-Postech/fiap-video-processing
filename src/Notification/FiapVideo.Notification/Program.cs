@@ -1,3 +1,4 @@
+using Prometheus;
 using FiapVideo.Notification;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -14,5 +15,8 @@ builder.Services.AddSingleton(rabbit);
 builder.Services.AddSingleton(smtp);
 builder.Services.AddSingleton<INotificador, SmtpNotificador>();
 builder.Services.AddHostedService<NotificationConsumer>();
+
+using var servidorDeMetricas = new MetricServer(port: 9100);
+servidorDeMetricas.Start();
 
 await builder.Build().RunAsync();

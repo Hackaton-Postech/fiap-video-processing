@@ -1,3 +1,4 @@
+using Prometheus;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text;
@@ -73,6 +74,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 app.UseSwagger();
 app.UseSwaggerUI();
 
+app.UseHttpMetrics();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -96,6 +98,8 @@ auth.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(new
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
+
+app.MapMetrics();
 
 app.Run();
 
