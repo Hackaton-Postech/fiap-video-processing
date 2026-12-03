@@ -22,15 +22,18 @@ public class RedisVideoListCache(IDistributedCache cache, ILogger<RedisVideoList
             var json = await cache.GetStringAsync(Chave(usuarioId), ct);
             if (json is null)
             {
+                Metricas.CacheDaLista.WithLabels("miss").Inc();
                 logger.LogInformation("Lista de vídeos do usuário {UsuarioId}: cache MISS.", usuarioId);
                 return null;
             }
 
+            Metricas.CacheDaLista.WithLabels("hit").Inc();
             logger.LogInformation("Lista de vídeos do usuário {UsuarioId}: cache HIT.", usuarioId);
             return JsonSerializer.Deserialize<List<VideoResponse>>(json, OutboxJson.Options);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            Metricas.CacheDaLista.WithLabels("erro").Inc();
             logger.LogWarning(ex, "Cache indisponível ao ler a lista do usuário {UsuarioId}. Usando o banco.", usuarioId);
             return null;
         }

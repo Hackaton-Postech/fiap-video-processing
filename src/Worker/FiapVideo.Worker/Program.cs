@@ -1,3 +1,4 @@
+using Prometheus;
 using Amazon.Runtime;
 using Amazon.S3;
 using FiapVideo.Worker;
@@ -32,5 +33,8 @@ builder.Services.AddSingleton<IVideoStorage, S3VideoStorage>();
 builder.Services.AddSingleton<IFrameExtractor, FfmpegFrameExtractor>();
 builder.Services.AddSingleton<VideoProcessor>();
 builder.Services.AddHostedService<VideoConsumer>();
+
+using var servidorDeMetricas = new MetricServer(port: 9100);
+servidorDeMetricas.Start();
 
 await builder.Build().RunAsync();

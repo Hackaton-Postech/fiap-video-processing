@@ -115,6 +115,9 @@ jobs:
       - name: Teste de ponta a ponta - Cache Redis
         run: bash scripts/smoke-cache.sh
 
+      - name: Teste de ponta a ponta - Metricas
+        run: sleep 10 && bash scripts/smoke-metrics.sh
+
       - name: Logs dos servicos (em caso de falha)
         if: failure()
         run: docker compose logs --no-color --tail=200

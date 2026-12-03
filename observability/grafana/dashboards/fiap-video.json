@@ -1,0 +1,83 @@
+{
+  "uid": "fiap-video",
+  "title": "FIAP X - Processamento de vídeos",
+  "tags": ["fiap-video"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Workers no ar",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [ { "refId": "A", "expr": "count(up{job=\"worker\"} == 1) or vector(0)" } ]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Vídeos aguardando na fila",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [ { "refId": "A", "expr": "sum(rabbitmq_detailed_queue_messages_ready{queue=\"video.processar\"}) or vector(0)" } ]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Vídeos enviados (total)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [ { "refId": "A", "expr": "sum(fiapvideo_videos_enviados_total) or vector(0)" } ]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Vídeos concluídos (total)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [ { "refId": "A", "expr": "sum(fiapvideo_worker_videos_total{resultado=\"sucesso\"}) or vector(0)" } ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Fila de processamento (video.processar)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        { "refId": "A", "expr": "sum(rabbitmq_detailed_queue_messages_ready{queue=\"video.processar\"})", "legendFormat": "aguardando" },
+        { "refId": "B", "expr": "sum(rabbitmq_detailed_queue_messages_unacked{queue=\"video.processar\"})", "legendFormat": "em processamento" }
+      ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Vídeos tratados por minuto (Worker)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [ { "refId": "A", "expr": "sum by (resultado) (rate(fiapvideo_worker_videos_total[1m])) * 60", "legendFormat": "{{resultado}}" } ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Tempo de processamento por vídeo (p95)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [ { "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(fiapvideo_worker_processamento_segundos_bucket[1m])))", "legendFormat": "p95" } ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Requisições por segundo (APIs)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [ { "refId": "A", "expr": "sum by (job) (rate(http_requests_received_total[1m]))", "legendFormat": "{{job}}" } ]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Latência das APIs (p95)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+      "targets": [ { "refId": "A", "expr": "histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "{{job}}" } ]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Cache da listagem de vídeos (Redis)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "targets": [ { "refId": "A", "expr": "sum by (resultado) (rate(fiapvideo_cache_lista_total[1m]))", "legendFormat": "{{resultado}}" } ]
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "E-mails de falha (últimos 5 min)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
+      "targets": [ { "refId": "A", "expr": "sum by (resultado) (increase(fiapvideo_notification_emails_total[5m]))", "legendFormat": "{{resultado}}" } ]
+    }
+  ]
+}

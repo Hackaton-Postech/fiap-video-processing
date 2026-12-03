@@ -1,3 +1,5 @@
+using FiapVideo.Videos.Api;
+using Prometheus;
 using System.Security.Claims;
 using System.Text;
 using FiapVideo.Videos.Application;
@@ -86,6 +88,7 @@ app.Use(async (ctx, next) =>
 app.UseSwagger();
 app.UseSwaggerUI();
 
+app.UseHttpMetrics();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -111,6 +114,7 @@ videos.MapPost("", async (IFormFile? arquivo, ClaimsPrincipal user, VideoService
         arquivo.Length,
         stream), ct);
 
+    MetricasApi.VideosEnviados.Inc();
     return Results.Accepted($"/videos/{resposta.Id}", resposta);
 }).DisableAntiforgery();
 
@@ -138,6 +142,8 @@ videos.MapGet("/{id:guid}/download", async (Guid id, ClaimsPrincipal user, Video
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
+
+app.MapMetrics();
 
 app.Run();
 

@@ -136,6 +136,8 @@ public class VideoConsumer(
                 new VideoProcessado(msg.VideoId, msg.UsuarioId, msg.Email, msg.Nome, msg.NomeOriginal,
                     resultado.ChaveZip, resultado.TotalFrames, DateTime.UtcNow), ct);
 
+            Metricas.Videos.WithLabels("sucesso").Inc();
+            Metricas.Duracao.Observe(relogio.Elapsed.TotalSeconds);
             await canal.BasicAckAsync(tag, false, ct);
             logger.LogInformation("Vídeo processado: {Frames} frame(s) em {Ms} ms.",
                 resultado.TotalFrames, relogio.ElapsedMilliseconds);
@@ -158,6 +160,7 @@ public class VideoConsumer(
             }
             else
             {
+                Metricas.Videos.WithLabels("reenfileirado").Inc();
                 await Task.Delay(TimeSpan.FromSeconds(2 * tentativa), ct);
                 await canal.BasicNackAsync(tag, false, true, ct);
             }
@@ -166,6 +169,7 @@ public class VideoConsumer(
 
     private async Task FalharAsync(VideoEnviado msg, string motivo, ulong tag, CancellationToken ct)
     {
+        Metricas.Videos.WithLabels("falha").Inc();
         await _publicador!.PublicarAsync(RoutingKeys.VideoFalhou,
             new VideoFalhou(msg.VideoId, msg.UsuarioId, msg.Email, msg.Nome, msg.NomeOriginal, motivo, DateTime.UtcNow), ct);
         await _canalConsumo!.BasicAckAsync(tag, false, ct);

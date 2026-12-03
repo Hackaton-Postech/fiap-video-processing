@@ -127,6 +127,7 @@ public class VideoStatusConsumer(
         var tratador = escopo.ServiceProvider.GetRequiredService<StatusEventHandler>();
 
         var resultado = await tratador.AplicarAsync(chave, corpo, ct);
+        Metricas.EventosDeStatus.WithLabels(resultado == ResultadoStatus.EventoDesconhecido ? "desconhecido" : chave, resultado.ToString().ToLowerInvariant()).Inc();
         if (resultado == ResultadoStatus.EventoDesconhecido)
             logger.LogWarning("Evento com routing key desconhecida: {Chave}.", chave);
         else
