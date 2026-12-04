@@ -130,7 +130,7 @@ O e-mail e o nome do usuário viajam nos eventos para que o Notification não pr
 | Arquivo inválido | Falha definitiva: `video.falhou` na primeira tentativa. |
 | Mensagem ilegível | `nack` sem reenfileirar: vai para a DLQ. |
 | Evento duplicado ou fora de ordem | O status muda por `UPDATE` condicional ao estado atual, atômico e idempotente. Um evento que não se aplica não altera nada ([ADR 0005](adr/0005-status-por-update-condicional.md)). |
-| Redis fora do ar | A API segue pelo banco. Limitação: a listagem fica lenta (cerca de 3,5 s) enquanto o Redis estiver fora. |
+| Redis fora do ar | A API segue pelo banco. Um disjuntor ignora o cache por 15 s depois de uma falha, então só a primeira requisição espera o tempo limite de conexão (1 s, configurado). Depois da janela, uma única requisição testa o Redis de novo. As invalidações ignoradas nesse período podem deixar a listagem desatualizada por até 30 s. |
 | SMTP fora do ar | O Notification reenfileira com pausa de 5 s e, após 5 entregas, a mensagem vai para a DLQ. |
 | PostgreSQL lento na partida | O healthcheck tolera cerca de 3 minutos (`start_period` e `retries`), e o `stop_grace_period` de 60 s evita encerrar o banco à força. |
 
