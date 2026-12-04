@@ -128,7 +128,7 @@ Os testes de ponta a ponta usam o sistema no ar (via Compose) e ficam em `script
 | `smoke-worker.sh` | processamento real: frames extraídos, zip no storage e falha de arquivo inválido |
 | `smoke-status.sh` | `Pendente` até `Concluido`, download do zip, `Erro` com motivo e isolamento entre usuários |
 | `smoke-notification.sh` | e-mail de falha chegando no Mailpit |
-| `smoke-cache.sh` | cache no Redis com validade, invalidação pela mudança de status e API de pé com o Redis parado |
+| `smoke-cache.sh` | cache no Redis com validade, invalidação pela mudança de status, disjuntor com o Redis parado e recuperação quando ele volta |
 | `smoke-metrics.sh` | Prometheus coletando todos os serviços e painel do Grafana provisionado |
 | `carga.sh` | vários vídeos de uma vez, com escala de Workers e queda de um Worker |
 | `demo.sh` | roteiro guiado da demonstração em vídeo |
@@ -167,7 +167,7 @@ Cada serviço expõe métricas no formato Prometheus: as APIs em `/metrics`, e o
 
 - Roda em Docker Compose, na máquina local: não há implantação em Kubernetes nem em nuvem ([ADR 0002](docs/adr/0002-docker-compose-sem-kubernetes-e-sem-nuvem.md)). A escalabilidade é demonstrada com réplicas do Worker, e não com capacidade real de vários servidores.
 - Cada banco, o RabbitMQ, o Redis e o storage têm uma única instância.
-- Com o Redis parado, a API continua respondendo, mas a listagem leva cerca de 3,5 s por requisição (cada operação de cache espera o tempo de conexão antes de falhar). Um disjuntor resolveria, e não foi feito.
+- Com o Redis parado, a API continua respondendo: um disjuntor ignora o cache por 15 s depois de uma falha, então só a primeira requisição espera o tempo limite de conexão do Redis (1 s, configurado). Enquanto o disjuntor está aberto, as invalidações são ignoradas, e a listagem pode ficar desatualizada por até 30 s (a validade da entrada). Depois da janela, uma única requisição testa o Redis de novo.
 - O JWT usa um segredo compartilhado entre os serviços (HS256). Não há HTTPS, API gateway, limite de requisições nem varredura de vírus nos arquivos.
 - `/metrics` e o Grafana (acesso anônimo como visualizador) não têm autenticação: foi uma escolha para a demonstração local.
 - As imagens do Prometheus, do Grafana, do SeaweedFS e do Mailpit usam a tag `latest`.
