@@ -55,7 +55,7 @@ head -c 4096 /dev/urandom > demo-invalido.mp4
 RESP=$(curl -s -X POST "$API/videos" -H "Authorization: Bearer $TOKEN" -F 'arquivo=@demo-invalido.mp4;type=video/mp4')
 ID2=$(echo "$RESP" | campo id)
 espera "$ID2" "$TOKEN"
-curl -s -H "Authorization: Bearer $TOKEN" "$API/videos/$ID2" | campo mensagemErro
+curl -s -H "Authorization: Bearer $TOKEN" "$API/videos/$ID2" | campo mensagemErro; echo
 rm -f demo-invalido.mp4
 echo 'Abra http://localhost:8025 para ver o e-mail de falha.'
 

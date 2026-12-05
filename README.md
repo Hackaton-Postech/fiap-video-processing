@@ -163,6 +163,14 @@ Cada serviço expõe métricas no formato Prometheus: as APIs em `/metrics`, e o
 - **Bancos:** as migrations rodam sozinhas na subida (`Database__MigrateOnStartup`). Os mesmos comandos, em SQL idempotente, estão em `scripts/db/auth-init.sql` e `scripts/db/videos-init.sql`, para aplicar à mão com `psql -f`.
 - **Demais recursos** (filas, exchanges, bucket, volumes): estão no `docker-compose.yml`. As filas e exchanges são declaradas pelo código, em `RabbitTopology.cs`, e o bucket nasce da variável `S3_BUCKET` do SeaweedFS.
 
+## Solução de problemas
+
+- **O RabbitMQ sai com erro na primeira subida** (`dependency failed to start: container ...rabbitmq... exited (1)`, e o log do RabbitMQ mostra `Error when reading /var/lib/rabbitmq/.erlang.cookie: eacces`). Aconteceu uma vez, na primeira partida depois de `docker compose down -v` (volumes novos), e repetir o mesmo `docker compose up -d --wait` resolveu. A causa não foi identificada (suspeita: permissão do volume recém-criado no Docker Desktop).
+- **A primeira partida é lenta.** Com volumes novos, o PostgreSQL pode levar mais de 1 minuto para ficar pronto (o healthcheck espera cerca de 3 minutos) e o Grafana pode levar alguns minutos para responder em http://localhost:3000. O `--wait` do Compose espera pelos bancos, mas não pelo Grafana.
+- **`unauthorized` ao baixar as imagens do GHCR:** as imagens são públicas. Se o erro aparecer, é uma credencial antiga salva no Docker: rode `docker logout ghcr.io` e tente de novo.
+- **Porta já em uso:** o sistema usa as portas 5001, 5002, 5672, 15672, 8333, 23646, 8025, 9090 e 3000. Se `docker compose up` acusar `port is already allocated`, encerre o programa que usa a porta.
+- **Windows:** os scripts são de bash e rodam no Git Bash. O Docker Desktop precisa estar aberto antes de qualquer comando `docker compose`.
+
 ## Limitações conhecidas
 
 - Roda em Docker Compose, na máquina local: não há implantação em Kubernetes nem em nuvem ([ADR 0002](docs/adr/0002-docker-compose-sem-kubernetes-e-sem-nuvem.md)). A escalabilidade é demonstrada com réplicas do Worker, e não com capacidade real de vários servidores.
