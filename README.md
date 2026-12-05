@@ -54,7 +54,7 @@ Fluxos detalhados, contratos das mensagens, resiliência e segurança: [docs/arq
 | Persistir os dados | PostgreSQL (um banco para o Auth e outro para os vídeos) e SeaweedFS (API S3) para os vídeos e os zips, em volumes do Docker. |
 | Arquitetura que permita escalar | Serviços sem estado, fila entre a API e o processamento, Worker escalável na horizontal, cache de leitura e métricas para acompanhar. |
 | Versionado no GitHub | Este repositório, com pull requests e a `main` protegida (exige PR e CI verde). |
-| Testes que garantam a qualidade | 110 testes (unitários e de integração com PostgreSQL real, via Testcontainers) e 6 testes de ponta a ponta. Cobertura de linhas de 98,5% no código medido, com mínimo de 80% exigido no CI. |
+| Testes que garantam a qualidade | 116 testes (unitários e de integração com PostgreSQL real, via Testcontainers) e 6 testes de ponta a ponta. Cobertura de linhas de 97,4% no código medido, com mínimo de 80% exigido no CI. |
 | CI/CD | GitHub Actions: `build-test` (testes e cobertura), `docker-build` (as 4 imagens) e `smoke` (sobe o Compose inteiro e roda os testes de ponta a ponta). O CD publica as imagens no GHCR a cada merge na `main`. |
 
 ## Como executar
@@ -133,7 +133,7 @@ Os testes de ponta a ponta usam o sistema no ar (via Compose) e ficam em `script
 | `carga.sh` | vários vídeos de uma vez, com escala de Workers e queda de um Worker |
 | `demo.sh` | roteiro guiado da demonstração em vídeo |
 
-**O que fica fora do cálculo de cobertura** (e por quê). A cobertura de 98,5% mede a lógica de negócio e a persistência. Não entram no cálculo, com justificativa escrita no próprio código (`ExcludeFromCodeCoverage`): os `record` de contrato, as migrations e o `Program.cs`, e a cola de I/O que só roda com serviços reais: consumidores e publicador do RabbitMQ, declaração das filas, extração de frames com ffmpeg, armazenamento S3, envio SMTP, registro de dependências e declaração das métricas. Essa cola é exercitada pelos testes de ponta a ponta acima. A decisão está em [ADR 0009](docs/adr/0009-politica-de-cobertura.md).
+**O que fica fora do cálculo de cobertura** (e por quê). A cobertura de 97,4% mede a lógica de negócio e a persistência. Não entram no cálculo, com justificativa escrita no próprio código (`ExcludeFromCodeCoverage`): os `record` de contrato, as migrations e o `Program.cs`, e a cola de I/O que só roda com serviços reais: consumidores e publicador do RabbitMQ, declaração das filas, extração de frames com ffmpeg, armazenamento S3, envio SMTP, registro de dependências e declaração das métricas. Essa cola é exercitada pelos testes de ponta a ponta acima. A decisão está em [ADR 0009](docs/adr/0009-politica-de-cobertura.md).
 
 ## CI/CD
 

@@ -12,4 +12,4 @@ A meta é de 80% de linhas, exigida no CI. Entram no cálculo a lógica de negó
 
 ## Consequências
 
-A cobertura medida é de 98,5% de linhas, mas esse número não inclui a cola de I/O, que é exercitada apenas pelos testes de ponta a ponta (`scripts/smoke-*.sh`, rodados no CI). Pontos sem teste automatizado: a repetição técnica do Worker (reenfileirar até 3 vezes) e o tratamento de erros de conexão dos consumidores.
+A cobertura medida é de 97,4% de linhas, mas esse número não inclui a cola de I/O, que é exercitada apenas pelos testes de ponta a ponta (`scripts/smoke-*.sh`, rodados no CI). Pontos sem teste automatizado: a repetição técnica do Worker (reenfileirar até 3 vezes) e o tratamento de erros de conexão dos consumidores.
