@@ -4,7 +4,7 @@
 
 ## Contexto
 
-O projeto foi feito por uma pessoa, com quatro serviços e prazo curto. Um repositório por serviço, como na fase anterior, multiplicaria a configuração de CI, as regras de branch e os segredos.
+O projeto foi feito por uma pessoa, com quatro serviços e prazo curto. Um repositório por serviço multiplicaria a configuração de CI, as regras de branch e os segredos.
 
 ## Decisão
 

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-O enunciado aceita Docker com Kubernetes ou Docker Compose. Na fase anterior, o AWS Academy mostrou-se arriscado para um vídeo de demonstração: as credenciais expiram em cerca de 4 horas e o laboratório remove recursos entre sessões.
+O enunciado aceita Docker com Kubernetes ou Docker Compose. O AWS Academy é arriscado para um vídeo de demonstração: as credenciais expiram em cerca de 4 horas e o laboratório remove recursos entre sessões.
 
 ## Decisão
 
